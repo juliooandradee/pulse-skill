@@ -14,7 +14,8 @@ O Pulse publica pela [Instagram Content Publishing](https://developers.facebook.
 - A mesma fila passa a aceitar `image`, `carousel` e `reel`, com legenda gravada no item.
 - A migração `20261118120000_pulse_instagram_pipeline.sql` pode rodar duas vezes. Ela não escreve em `gravity_*`.
 - O login pede também `instagram_manage_insights`. Sem essa permissão a publicação continua; o retorno avisa em português.
-- Insights oficiais (alcance, salvamentos, compartilhamentos, comentários, curtidas e reproduções) vão para `pulse_media_insights`. Métrica ausente fica nula.
+- Insights oficiais (alcance, salvamentos, compartilhamentos, comentários, curtidas e reproduções) vão para `pulse_media_insights`. Métrica ausente fica nula. A coleta cobre `pulse_publication_jobs` e, quando a tabela existir no projeto, também `pulse_reel_jobs` publicados com `media_id`.
+- O cron `pulse-editorial-results` ignora jobs publicados sem `post_id`. Esses itens saíram pela fila, sem rascunho editorial, e não devem gerar HTTP 400.
 - CLI `assets/agent/instagram-cli.mjs` para o agente: `setup`, `connect`, `publish`, `schedule`, `list`, `cancel`, `insights`. O fuso padrão é `America/Maceio`.
 
 ## Instalar a Supabase CLI
@@ -106,10 +107,10 @@ node assets/agent/instagram-cli.mjs insights
 Não apontam para o projeto de produção.
 
 ```bash
-node --test assets/agent/instagram-cli.test.mjs assets/backend/functions/pulse-publisher/handler.test.mjs assets/backend/functions/pulse-meta-connect/handler.test.mjs
-deno check assets/backend/functions/pulse-publisher/index.ts assets/backend/functions/pulse-meta-connect/index.ts assets/backend/functions/local-run.ts
+node --test assets/agent/instagram-cli.test.mjs assets/backend/functions/pulse-publisher/handler.test.mjs assets/backend/functions/pulse-meta-connect/handler.test.mjs assets/backend/functions/pulse-editorial/handler.test.mjs
+deno check assets/backend/functions/pulse-publisher/index.ts assets/backend/functions/pulse-meta-connect/index.ts assets/backend/functions/pulse-editorial/index.ts assets/backend/functions/local-run.ts
 deno run assets/backend/functions/local-run.ts
 bash assets/backend/local/run-tests.sh
 ```
 
-O script SQL sobe um Postgres descartável, aplica a migração nova duas vezes e encerra o servidor.
+O script SQL sobe um Postgres descartável, aplica as migrações novas duas vezes e encerra o servidor. A migração `20261220180000_pulse_reel_insights_editorial.sql` também pode rodar duas vezes.
